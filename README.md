@@ -1,19 +1,26 @@
 # MongoDB Machine IP Reset
 
-Clear machine assignments for status-zero documents across four MongoDB servers in parallel.
+> [!WARNING]
+> This is a bulk write. Check the target collection and preserve existing assignments before running against a database.
+
+![Reset report with 19 of 25 changed in east and 0 of 14 in west](docs/reset.svg)
+
+### Why can a successful run change zero documents?
+
+The filter matches every document with `status: 0`. If all 14 west documents already have a null assignment, MongoDB reports 14 matches and zero modifications. Yellow marks changed documents. Gray marks matches that needed no change.
+
+```text
+// Filter                    Update
+{ status: 0 }                { $set: { machineip: null } }
+```
+
+The [mocked run](demo.py) checks the filter, update and connection cleanup on two simulated servers.
 
 ![Matched versus modified — synthetic demo output](docs/snapshot.svg)
 
-**Matched versus modified** · [Plain text](docs/output.txt)
+[Read the demo output](docs/output.txt)
 
-The mocked west server matches 14 documents and changes none. That is expected when every matching document already has a null machine IP. The demo verifies the exact query and update sent to the driver.
-
-```mermaid
-flowchart LR
-    A["Four connections"] --> B["Worker pool"] --> C["Bulk update"] --> D["Server report"]
-```
-
-## Try it offline
+## Check the filter without a database
 
 Use Python 3.11 or newer. From the repository root on Linux or macOS, run
 
